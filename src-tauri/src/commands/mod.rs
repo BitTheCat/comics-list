@@ -1,4 +1,5 @@
 mod config;
+mod covers;
 mod entry;
 mod publisher;
 mod series;
@@ -20,6 +21,9 @@ pub fn handler<R: tauri::Runtime>() -> impl Fn(tauri::ipc::Invoke<R>) -> bool + 
         entry::api_update_entry,
         entry::api_delete_entry,
         entry::api_retrieve_next_issue_number,
+        // Covers
+        covers::api_save_cover,
+        covers::api_get_cover,
         // Config
         config::api_get_config,
         config::api_update_config,

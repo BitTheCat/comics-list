@@ -13,8 +13,8 @@
     <p class="label">{{ helpText }}</p>
     <p v-if="error" class="text-error text-sm">{{ error }}</p>
     <div v-if="modelValue" class="mt-2 flex items-start gap-3">
-      <img
-        :src="modelValue"
+      <CoverImage
+        :path="modelValue"
         :alt="resolvedPreviewAlt"
         class="h-40 w-28 rounded object-cover shadow"
       />
@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from '../i18n/useI18n';
+import CoverImage from './CoverImage.vue';
 
 const props = withDefaults(defineProps<{
   modelValue?: string | null;
@@ -43,7 +44,7 @@ const props = withDefaults(defineProps<{
   inputId: undefined,
   name: 'image',
   label: undefined,
-  accept: 'image/*',
+  accept: 'image/png,image/jpeg,image/webp',
   maxSizeMb: 5,
   previewAlt: undefined,
   removeLabel: undefined,
@@ -67,7 +68,7 @@ const onFileSelected = (event: Event) => {
   error.value = '';
 
   if (!file) return;
-  if (!file.type.startsWith('image/')) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     error.value = t('image_input_invalid_file');
     input.value = '';
     return;

@@ -2,6 +2,7 @@
 
 mod commands;
 mod config;
+mod covers;
 mod db;
 mod models;
 
@@ -20,6 +21,11 @@ fn main() {
             });
             let path = config::db_path(&config, app.handle()).expect("failed to get db path");
             let conn = db::init_db(&path).expect("failed to initialize db");
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .expect("failed to get app data directory");
+            app.manage(app_data_dir);
             app.manage(Mutex::new(conn));
             app.manage(Mutex::new(config));
             Ok(())

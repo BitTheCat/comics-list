@@ -33,9 +33,10 @@
                 
     
                 <div>
-                    <img
+                    <CoverImage
                         v-if="entry?.cover_path"
-                        :src="entry.cover_path"
+                        :path="entry.cover_path"
+                        :thumbnail="true"
                         alt="Cover"
                         class="h-50 object-contain cursor-pointer"
                         @click="emit('view', entry)"
@@ -66,6 +67,7 @@ import Badge from "../Badge.vue";
 import DeleteButton from "../DeleteButton.vue";
 import EditButton from "../EditButton.vue";
 import { useI18n } from '../../i18n/useI18n';
+import CoverImage from '../CoverImage.vue';
 
 withDefaults(defineProps<{
     entry?: Entry | null;

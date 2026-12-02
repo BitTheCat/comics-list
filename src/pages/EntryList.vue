@@ -37,6 +37,18 @@
                     {{ formatPublication(item as Entry) }}
                 </template>
 
+                <template #cover="{ item }">
+                    <CoverImage
+                        v-if="item.cover_path"
+                        :path="item.cover_path"
+                        :thumbnail="true"
+                        :alt="t('entry_modal_cover_preview_alt')"
+                        class="h-14 w-10 cursor-pointer rounded object-cover"
+                        @click.stop="openCoverModal(item as Entry)"
+                    />
+                    <span v-else>—</span>
+                </template>
+
                 <template #actions="{ item }">
                     <div class="flex justify-end gap-2 md:hidden" @click.stop>
                         <ViewButton
@@ -78,9 +90,9 @@
         :cancel-label="t('common_close')"
     >
         <div class="flex justify-center">
-            <img
+            <CoverImage
                 v-if="coverItem?.cover_path"
-                :src="coverItem.cover_path"
+                :path="coverItem.cover_path"
                 alt="Cover"
                 class="max-h-[70vh] max-w-full object-contain"
             />
@@ -96,6 +108,7 @@ import DeleteButton from "../components/DeleteButton.vue";
 import EditButton from "../components/EditButton.vue";
 import EntryModal from "../components/entries/EntryModal.vue";
 import EntryDetailsPanel from "../components/entries/EntryDetailsPanel.vue";
+import CoverImage from "../components/CoverImage.vue";
 import Modal from "../components/Modal.vue";
 import Table from "../components/Table.vue";
 import ViewButton from "../components/ViewButton.vue";
@@ -132,6 +145,7 @@ const fields = computed(() => [
     { key: "issue_number", label: "#", thClass: "w-1/12" },
     { key: "title", label: t("entries_field_title") },
     { key: "year", label: t("entries_field_publication") },
+    { key: "cover", label: t("entries_field_cover"), tdClass: "w-16" },
     {
         key: "condition",
         label: t("entries_field_condition"),

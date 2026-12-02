@@ -136,15 +136,18 @@ const parseMonth = (value: string | null): number | null => {
   return month;
 };
 
-const toPayload = (currentForm: EntryForm): Entry => ({
+const toPayload = async (currentForm: EntryForm): Promise<Entry> => ({
   ...currentForm,
   pub_month: parseMonth(currentForm.pub_month),
+  cover_path: currentForm.cover_path?.startsWith('data:')
+    ? await api.saveCover(currentForm.cover_path)
+    : currentForm.cover_path,
 });
 
 const create = async () => {
   if (!form.value) return;
   try {
-    await api.createEntry(toPayload(form.value));
+    await api.createEntry(await toPayload(form.value));
     showToast(t('entry_toast_create_success'), 'success');
     emit('created');
     emit('update:modelValue', false);
@@ -179,7 +182,7 @@ const monthOptions = computed(() => {
 const update = async () => {
   if (!form.value.id) return;
   try {
-    await api.updateEntry(toPayload(form.value));
+    await api.updateEntry(await toPayload(form.value));
     showToast(t('entry_toast_update_success'), 'success');
     emit('created');
     emit('update:modelValue', false);

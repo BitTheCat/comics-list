@@ -36,6 +36,7 @@ export const messages = {
     entries_select_series_placeholder: 'Seleziona una serie per vedere gli albi.',
     entries_field_title: 'Titolo',
     entries_field_publication: 'Pubblicazione',
+    entries_field_cover: 'Cover',
     entries_field_condition: 'Condizione',
     entries_cover_title: 'Cover: {issue}',
 
@@ -141,6 +142,7 @@ export const messages = {
     entries_select_series_placeholder: 'Select a series to see entries.',
     entries_field_title: 'Title',
     entries_field_publication: 'Publication',
+    entries_field_cover: 'Cover',
     entries_field_condition: 'Condition',
     entries_cover_title: 'Cover: {issue}',
 
