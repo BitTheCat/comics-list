@@ -55,22 +55,63 @@
           </button>
         </div>
 
-        <Input
-          id="settings-db-path"
-          v-model="settingsForm.db_path"
-          name="db_path"
-          :label="t('settings_db_path')"
-          :placeholder="t('settings_path_placeholder')"
-        />
-        <Input
-          id="settings-covers-dir"
-          v-model="settingsForm.covers_dir"
-          name="covers_dir"
-          :label="t('settings_covers_dir')"
-          :placeholder="t('settings_path_placeholder')"
-        />
+        <div class="form-group">
+          <label for="settings-db-dir" class="label">{{ t('settings_db_path') }}</label>
+          <div class="flex gap-2">
+            <input
+              id="settings-db-dir"
+              class="input input-bordered min-w-0 flex-1"
+              :value="settingsForm.db_dir ?? storageLocations?.db_dir ?? t('settings_path_placeholder')"
+              readonly
+            />
+            <button class="btn" type="button" :disabled="!isDesktop" @click="chooseDbDirectory">
+              {{ t('settings_choose_folder') }}
+            </button>
+            <button
+              v-if="settingsForm.db_dir"
+              class="btn"
+              type="button"
+              :aria-label="t('settings_reset_folder')"
+              @click="settingsForm.db_dir = null"
+            >
+              {{ t('settings_reset_folder') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="settings-covers-dir" class="label">{{ t('settings_covers_dir') }}</label>
+          <div class="flex gap-2">
+            <input
+              id="settings-covers-dir"
+              class="input input-bordered min-w-0 flex-1"
+              :value="settingsForm.covers_dir ?? storageLocations?.covers_dir ?? t('settings_path_placeholder')"
+              readonly
+            />
+            <button class="btn" type="button" :disabled="!isDesktop" @click="chooseCoversDirectory">
+              {{ t('settings_choose_folder') }}
+            </button>
+            <button
+              v-if="settingsForm.covers_dir"
+              class="btn"
+              type="button"
+              :aria-label="t('settings_reset_folder')"
+              @click="settingsForm.covers_dir = null"
+            >
+              {{ t('settings_reset_folder') }}
+            </button>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-3">
+          <input v-model="settingsForm.move_existing" class="checkbox mt-1" type="checkbox" />
+          <span>
+            <span class="label">{{ t('settings_move_existing') }}</span>
+            <span class="text-xs text-muted">{{ t('settings_move_hint') }}</span>
+          </span>
+        </label>
         <p class="text-xs text-muted">{{ t('settings_path_hint') }}</p>
-        <p class="text-xs text-muted">{{ t('settings_restart_notice') }}</p>
+        <p v-if="!isDesktop" class="text-xs text-warning">{{ t('settings_folder_dialog_desktop_only') }}</p>
       </div>
     </Modal>
 
@@ -83,16 +124,23 @@ import { Moon, Settings2, Sun } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import { api } from './api';
 import logoUrl from './assets/logo.png';
-import Input from './components/Input.vue';
 import Modal from './components/Modal.vue';
 import ToastContainer from './components/ToastContainer.vue';
 import { useTheme } from './composables/useTheme';
 import { useToast } from './composables/useToast';
 import { useI18n } from './i18n/useI18n';
 import type { Locale } from './i18n/messages';
+import type { StorageLocations } from './types';
 
 const showSettings = ref(false);
-const settingsForm = ref({ db_path: '', covers_dir: '' });
+const settingsForm = ref({
+  db_dir: null as string | null,
+  covers_dir: null as string | null,
+  move_existing: true,
+});
+const storageLocations = ref<StorageLocations | null>(null);
+const isDesktop = typeof window !== 'undefined' &&
+  ('__TAURI_INTERNALS__' in window || '__TAURI__' in window);
 const { showToast } = useToast();
 
 const { theme, toggleTheme } = useTheme();
@@ -102,27 +150,76 @@ const { locale, setLocale, t, availableLocales } = useI18n();
 watch(showSettings, async (open) => {
   if (!open) return;
   try {
-    const config = await api.getConfig();
+    const [config, locations] = await Promise.all([
+      api.getConfig(),
+      api.getStorageLocations(),
+    ]);
+    storageLocations.value = locations;
     settingsForm.value = {
-      db_path: config.db_path ?? '',
-      covers_dir: config.covers_dir ?? '',
+      db_dir: config.db_path ? parentDirectory(config.db_path) : null,
+      covers_dir: config.covers_dir,
+      move_existing: true,
     };
   } catch (error) {
     console.error(error);
   }
 });
 
-const saveSettings = async () => {
+const parentDirectory = (path: string): string => {
+  const normalized = path.replace(/\\/g, '/');
+  const separator = normalized.lastIndexOf('/');
+  if (separator === 0) return '/';
+  if (separator === 2 && /^[a-z]:\//i.test(normalized)) return normalized.slice(0, 3);
+  return separator > 0 ? normalized.slice(0, separator) : '';
+};
+
+const chooseDbDirectory = async () => {
   try {
-    await api.updateConfig({
-      db_path: settingsForm.value.db_path,
-      covers_dir: settingsForm.value.covers_dir,
-    });
-    showToast(t('settings_toast_save_success'), 'success');
-    showSettings.value = false;
+    const selected = await api.selectDirectory(
+      t('settings_choose_db_folder'),
+      settingsForm.value.db_dir ?? storageLocations.value?.db_dir,
+    );
+    if (selected) settingsForm.value.db_dir = selected;
   } catch (error) {
     console.error(error);
-    showToast(t('settings_toast_save_error'), 'error');
+    showToast(String(error), 'error');
+  }
+};
+
+const chooseCoversDirectory = async () => {
+  try {
+    const selected = await api.selectDirectory(
+      t('settings_choose_covers_folder'),
+      settingsForm.value.covers_dir ?? storageLocations.value?.covers_dir,
+    );
+    if (selected) settingsForm.value.covers_dir = selected;
+  } catch (error) {
+    console.error(error);
+    showToast(String(error), 'error');
+  }
+};
+
+const saveSettings = async () => {
+  try {
+    const previousLocations = storageLocations.value;
+    const nextLocations = await api.updateStorageLocations({
+      db_dir: settingsForm.value.db_dir,
+      covers_dir: settingsForm.value.covers_dir,
+      move_existing: settingsForm.value.move_existing,
+    });
+    storageLocations.value = nextLocations;
+    const changed = previousLocations != null && (
+      previousLocations.db_dir !== nextLocations.db_dir ||
+      previousLocations.covers_dir !== nextLocations.covers_dir
+    );
+    showToast(t('settings_toast_save_success'), 'success');
+    showSettings.value = false;
+    if (changed && !settingsForm.value.move_existing && isDesktop) {
+      window.setTimeout(() => window.location.reload(), 500);
+    }
+  } catch (error) {
+    console.error(error);
+    showToast(`${t('settings_toast_save_error')}: ${String(error)}`, 'error');
   }
 };
 

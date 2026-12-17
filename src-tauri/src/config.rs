@@ -110,6 +110,14 @@ pub fn validate_covers_dir(value: &str) -> Result<(), String> {
     Ok(())
 }
 
+pub fn validate_storage_dir(value: &str) -> Result<(), String> {
+    let path = check_path(value)?;
+    if !path.is_dir() {
+        return Err("storage path must be an existing directory".to_string());
+    }
+    Ok(())
+}
+
 fn normalize(value: String) -> Option<String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
